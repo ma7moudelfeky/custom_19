@@ -74,11 +74,18 @@ class EvoWhatsappTemplate(models.Model):
         # Deadline in [today, today + days]: open tasks only, no flood of overdue ones.
         start = datetime.combine(today, time.min)
         end = datetime.combine(today + timedelta(days=max(days, 0)), time.max)
+        # Stages that send the "Task completed" message count as finished: moving a
+        # task there does not close it in Odoo when the stage is not folded.
+        done_tmpl = self.env.ref(
+            "whatsapp_evolution_invoice.evo_template_task_done", raise_if_not_found=False
+        )
+        done_stages = done_tmpl.sudo().task_stage_ids if done_tmpl else self.env["project.task.type"]
         tasks = self.env["project.task"].sudo().search([
             ("date_deadline", ">=", start),
             ("date_deadline", "<=", end),
             ("is_closed", "=", False),
             ("stage_id.fold", "=", False),
+            ("stage_id", "not in", done_stages.ids),
         ])
         # Once per task per deadline: changing the deadline re-arms the reminder.
         self._enqueue_for(
