@@ -43,6 +43,17 @@
                             <field name="evo_country_code"/>
                         </setting>
                     </block>
+                    <block title="New Lead Notification" name="evo_new_lead">
+                        <setting string="Recipients"
+                                 help="Users who get a WhatsApp message whenever a lead is created">
+                            <field name="evo_lead_notify_user_ids" widget="many2many_tags"
+                                   options="{'no_create': True}"/>
+                        </setting>
+                        <setting string="Message"
+                                 help="Placeholders like {{ object.name }} are filled from the new lead">
+                            <field name="evo_lead_notify_message" class="w-100"/>
+                        </setting>
+                    </block>
                     <block title="Task Notifications" name="evo_task">
                         <setting string="Deadline reminder"
                                  help="Send the reminder this many days before the task deadline">
