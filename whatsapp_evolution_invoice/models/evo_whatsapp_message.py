@@ -99,14 +99,25 @@ class EvoWhatsappMessage(models.Model):
 
     @api.model
     def _evo_enqueue(self, records, bodies, template=None, attachments=None, report=None,
-                     recipient_type="record", user_field=None, fixed_numbers=None, dedupe=None):
-        """Create pending messages. ``bodies``: {res_id: text}. Duplicate keys are skipped."""
+                     recipient_type="record", user_field=None, fixed_numbers=None, dedupe=None,
+                     extra_users=None):
+        """Create pending messages. ``bodies``: {res_id: text}. Duplicate keys are skipped.
+        ``extra_users``: res.users that also get a copy for every record."""
         cc = self._get_param("country_code", "20")
+        extra = [(u.name, self._evo_phone_of(u)) for u in (extra_users or [])]
         vals_list, seen = [], set()
         for record in records:
             base_key = dedupe(record) if dedupe else None
-            for name, raw in self._evo_recipients(record, recipient_type, user_field, fixed_numbers):
+            record_phones = set()
+            recipients = self._evo_recipients(record, recipient_type, user_field, fixed_numbers)
+            for name, raw in recipients + extra:
                 phone = normalize_phone(raw, cc) or False
+                if phone:
+                    # Same number twice for one record (contact is also a chosen user):
+                    # send once.
+                    if phone in record_phones:
+                        continue
+                    record_phones.add(phone)
                 # Invalid numbers are keyed by name too, so two people with a bad
                 # number are not merged into one message.
                 key = f"{base_key}:{phone or f'{name}:{raw}'}" if base_key else False

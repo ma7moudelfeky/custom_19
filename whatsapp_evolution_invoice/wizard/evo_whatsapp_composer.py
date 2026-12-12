@@ -3,6 +3,7 @@ import json
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from ..models.evo_client import normalize_phone
 from ..models.evo_whatsapp_template import RECIPIENT_TYPES
 
 
@@ -32,6 +33,15 @@ class EvoWhatsappComposer(models.TransientModel):
                " ('ttype', 'in', ('many2one', 'many2many'))]",
     )
     fixed_numbers = fields.Char()
+    extra_user_ids = fields.Many2many(
+        "res.users", "evo_whatsapp_composer_user_rel", "composer_id", "user_id",
+        string="Also send to",
+        help="These users also receive the message (one copy per selected record).",
+    )
+    recipient_preview = fields.Text(
+        string="Numbers", compute="_compute_recipient_preview",
+        help="WhatsApp numbers taken from the selected records.",
+    )
 
     @api.model
     def default_get(self, fields_list):
@@ -64,6 +74,36 @@ class EvoWhatsappComposer(models.TransientModel):
     def _compute_record_count(self):
         for wiz in self:
             wiz.record_count = len(json.loads(wiz.res_ids or "[]"))
+
+    @api.depends("res_model", "res_ids", "recipient_type", "user_field_id", "fixed_numbers",
+                 "extra_user_ids")
+    def _compute_recipient_preview(self):
+        Message = self.env["evo.whatsapp.message"]
+        cc = Message._get_param("country_code", "20")
+        limit = 20
+        for wiz in self:
+            ids = json.loads(wiz.res_ids or "[]")
+            if not wiz.res_model or wiz.res_model not in self.env or not ids:
+                wiz.recipient_preview = False
+                continue
+            records = self.env[wiz.res_model].browse(ids[:limit]).exists()
+            lines = []
+            for rec in records:
+                for name, raw in Message._evo_recipients(
+                    rec, wiz.recipient_type, wiz.user_field_id.name, wiz.fixed_numbers
+                ):
+                    phone = normalize_phone(raw, cc)
+                    lines.append(f"{name}: +{phone}" if phone
+                                 else _("%(name)s: no valid number (%(raw)s)",
+                                        name=name, raw=raw or "-"))
+            if len(ids) > limit:
+                lines.append(_("... and %s more record(s)", len(ids) - limit))
+            for user in wiz.extra_user_ids:
+                phone = normalize_phone(Message._evo_phone_of(user), cc)
+                lines.append(_("%(name)s (user, every record): %(phone)s",
+                               name=user.name,
+                               phone=f"+{phone}" if phone else _("no valid number")))
+            wiz.recipient_preview = "\n".join(lines)
 
     @api.onchange("template_id")
     def _onchange_template_id(self):
@@ -100,6 +140,7 @@ class EvoWhatsappComposer(models.TransientModel):
             recipient_type=self.recipient_type,
             user_field=self.user_field_id.name,
             fixed_numbers=self.fixed_numbers,
+            extra_users=self.extra_user_ids,
         )
         no_phone = len(msgs.filtered(lambda m: not m.phone))
         message = _("%s WhatsApp message(s) queued; sending starts within a minute.", len(msgs))
