@@ -1,12 +1,12 @@
 {
     "name": "WhatsApp Evolution (Invoices, CRM, Documents)",
-    "version": "19.0.2.0.0",
+    "version": "19.0.2.1.0",
     "category": "Productivity/Discuss",
     "summary": "Free self-hosted WhatsApp via Evolution API: invoice PDFs, document-expiry "
-               "alerts, CRM bulk & automatic messages, templates and a protected sending queue",
+               "alerts, CRM bulk & automatic messages, task deadline/stage alerts, templates and a protected sending queue",
     "author": "eTripleSoft",
     "license": "LGPL-3",
-    "depends": ["mail", "account", "crm", "firm_customize", "customer_extra_fields"],
+    "depends": ["mail", "account", "crm", "project", "firm_customize", "customer_extra_fields"],
     "external_dependencies": {"python": ["requests"]},
     "data": [
         "security/ir.model.access.csv",
@@ -22,6 +22,7 @@
         "data/template_invoice.xml",
         "data/template_crm.xml",
         "data/template_firm.xml",
+        "data/template_task.xml",
     ],
     "installable": True,
     "application": True,

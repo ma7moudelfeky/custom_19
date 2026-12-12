@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="evo_template_task_deadline" model="evo.whatsapp.template">
+        <field name="name">Task deadline reminder</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="recipient_type">task_team</field>
+        <field name="trigger">task_deadline</field>
+        <field name="body">⏰ تذكير بموعد تسليم مهمة
+المهمة: {{ object.name }}
+المشروع: {{ object.project_id.name or '-' }}
+العميل: {{ object.partner_id.name or '-' }}
+العقد: {{ object.firm_contract_id.name or '-' }}
+مدير المشروع: {{ object.project_id.user_id.name or '-' }}
+المسئول: {{ ', '.join(object.user_ids.mapped('name')) or '-' }}
+المرحلة الحالية: {{ object.stage_id.name or '-' }}
+الموعد النهائي: {{ format_date(object.date_deadline, 'dd/MM/yyyy') if object.date_deadline else '-' }}
+برجاء الانتهاء من المهمة قبل الموعد.</field>
+    </record>
+
+    <record id="evo_template_task_in_progress" model="evo.whatsapp.template">
+        <field name="name">Task started (In Progress)</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="recipient_type">task_team</field>
+        <field name="trigger">task_stage</field>
+        <field name="task_stage_ids" eval="[(6, 0, obj().env['project.task.type'].search(['|', ('name', '=ilike', 'In Progress'), ('name', '=ilike', 'قيد التنفيذ')]).ids)]"/>
+        <field name="body">▶️ بدء العمل على مهمة
+المهمة: {{ object.name }}
+المشروع: {{ object.project_id.name or '-' }}
+العميل: {{ object.partner_id.name or '-' }}
+مدير المشروع: {{ object.project_id.user_id.name or '-' }}
+المسئول: {{ ', '.join(object.user_ids.mapped('name')) or '-' }}
+المرحلة: {{ object.stage_id.name }}
+الموعد النهائي: {{ format_date(object.date_deadline, 'dd/MM/yyyy') if object.date_deadline else '-' }}</field>
+    </record>
+
+    <record id="evo_template_task_done" model="evo.whatsapp.template">
+        <field name="name">Task completed (Done)</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="recipient_type">task_team</field>
+        <field name="trigger">task_stage</field>
+        <field name="task_stage_ids" eval="[(6, 0, obj().env['project.task.type'].search(['|', ('name', '=ilike', 'Done'), ('name', '=ilike', 'منتهية')]).ids)]"/>
+        <field name="body">✅ تم إنجاز مهمة
+المهمة: {{ object.name }}
+المشروع: {{ object.project_id.name or '-' }}
+العميل: {{ object.partner_id.name or '-' }}
+مدير المشروع: {{ object.project_id.user_id.name or '-' }}
+المسئول: {{ ', '.join(object.user_ids.mapped('name')) or '-' }}
+المرحلة: {{ object.stage_id.name }}</field>
+    </record>
+</odoo>

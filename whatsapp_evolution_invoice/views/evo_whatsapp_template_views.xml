@@ -45,6 +45,12 @@
                             <field name="trigger"/>
                             <field name="filter_domain" widget="domain" options="{'model': 'model'}"
                                    invisible="trigger != 'scheduled'"/>
+                            <field name="task_stage_ids" widget="many2many_tags"
+                                   invisible="trigger != 'task_stage'"
+                                   required="trigger == 'task_stage'" options="{'no_create': True}"/>
+                            <div colspan="2" class="text-muted small" invisible="trigger != 'task_deadline'">
+                                Days before deadline and extra recipients are set in WhatsApp Settings.
+                            </div>
                             <field name="active" invisible="1"/>
                         </group>
                     </group>

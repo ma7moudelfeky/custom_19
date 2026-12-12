@@ -8,3 +8,4 @@ from . import evo_whatsapp_message
 from . import account_move
 from . import crm_lead
 from . import firm_document
+from . import template_task
