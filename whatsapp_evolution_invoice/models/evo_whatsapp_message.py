@@ -68,12 +68,19 @@ class EvoWhatsappMessage(models.Model):
     # -------------------------------------------------------------- recipients
     @api.model
     def _evo_phone_of(self, rec):
-        for fname in ("mobile", "mobile_phone", "phone"):
-            if fname in rec._fields and rec[fname]:
-                return rec[fname]
+        """First number that is a valid WhatsApp number; else the first one entered
+        (kept so the failure shows what was wrong). Placeholders like "0" in the
+        employee work mobile no longer hide a real number in ``phone``."""
+        raws = [rec[f] for f in ("mobile", "mobile_phone", "phone") if f in rec._fields and rec[f]]
         if "partner_id" in rec._fields and rec.partner_id and rec.partner_id != rec:
-            return self._evo_phone_of(rec.partner_id)
-        return False
+            partner_raw = self._evo_phone_of(rec.partner_id)
+            if partner_raw:
+                raws.append(partner_raw)
+        cc = self._get_param("country_code", "20")
+        for raw in raws:
+            if normalize_phone(raw, cc):
+                return raw
+        return raws[0] if raws else False
 
     @api.model
     def _evo_recipients(self, record, recipient_type="record", user_field=None, fixed_numbers=None):
@@ -100,7 +107,9 @@ class EvoWhatsappMessage(models.Model):
             base_key = dedupe(record) if dedupe else None
             for name, raw in self._evo_recipients(record, recipient_type, user_field, fixed_numbers):
                 phone = normalize_phone(raw, cc) or False
-                key = f"{base_key}:{phone or raw}" if base_key else False
+                # Invalid numbers are keyed by name too, so two people with a bad
+                # number are not merged into one message.
+                key = f"{base_key}:{phone or f'{name}:{raw}'}" if base_key else False
                 if key:
                     if key in seen or self.search_count(
                         [("dedupe_key", "=", key), ("state", "in", ("pending", "sent"))]
