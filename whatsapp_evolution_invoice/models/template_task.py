@@ -48,6 +48,24 @@ class EvoWhatsappTemplate(models.Model):
         string="Task Stages",
     )
 
+    @api.model
+    def _evo_seed_task_stages(self):
+        """Link the default stage templates to the matching task stages, by name.
+        Never overrides stages already chosen by the user."""
+        stage_names = {
+            "evo_template_task_in_progress": ["In Progress", "قيد التنفيذ"],
+            "evo_template_task_done": ["Done", "منتهية"],
+        }
+        Stage = self.env["project.task.type"].sudo().with_context(active_test=False)
+        for xmlid, names in stage_names.items():
+            tmpl = self.env.ref(f"whatsapp_evolution_invoice.{xmlid}", raise_if_not_found=False)
+            if not tmpl or tmpl.task_stage_ids:
+                continue
+            domain = ["|"] * (len(names) - 1) + [("name", "=ilike", n) for n in names]
+            stages = Stage.search(domain)
+            if stages:
+                tmpl.sudo().task_stage_ids = [(6, 0, stages.ids)]
+
     def _run_trigger(self):
         if self.trigger != "task_deadline" or self.model != "project.task":
             return super()._run_trigger()

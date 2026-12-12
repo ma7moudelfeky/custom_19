@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo noupdate="1">
+<odoo>
+    <data noupdate="1">
     <record id="evo_template_task_deadline" model="evo.whatsapp.template">
         <field name="name">Task deadline reminder</field>
         <field name="model_id" ref="project.model_project_task"/>
@@ -22,7 +23,6 @@
         <field name="model_id" ref="project.model_project_task"/>
         <field name="recipient_type">task_team</field>
         <field name="trigger">task_stage</field>
-        <field name="task_stage_ids" eval="[(6, 0, obj().env['project.task.type'].search(['|', ('name', '=ilike', 'In Progress'), ('name', '=ilike', 'قيد التنفيذ')]).ids)]"/>
         <field name="body">▶️ بدء العمل على مهمة
 المهمة: {{ object.name }}
 المشروع: {{ object.project_id.name or '-' }}
@@ -38,7 +38,6 @@
         <field name="model_id" ref="project.model_project_task"/>
         <field name="recipient_type">task_team</field>
         <field name="trigger">task_stage</field>
-        <field name="task_stage_ids" eval="[(6, 0, obj().env['project.task.type'].search(['|', ('name', '=ilike', 'Done'), ('name', '=ilike', 'منتهية')]).ids)]"/>
         <field name="body">✅ تم إنجاز مهمة
 المهمة: {{ object.name }}
 المشروع: {{ object.project_id.name or '-' }}
@@ -47,4 +46,8 @@
 المسئول: {{ ', '.join(object.user_ids.mapped('name')) or '-' }}
 المرحلة: {{ object.stage_id.name }}</field>
     </record>
+    </data>
+
+    <!-- Outside noupdate so it also runs on upgrade; only fills templates with no stages. -->
+    <function model="evo.whatsapp.template" name="_evo_seed_task_stages"/>
 </odoo>
